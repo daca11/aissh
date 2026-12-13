@@ -1,0 +1,7 @@
+Host *
+    ControlMaster auto
+    ControlPath ~/.ssh/cm/ai-%C
+    ControlPersist 10m
+    ServerAliveInterval 30
+
+Include ~/.ssh/config

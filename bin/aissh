@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# aissh <host> '<remote command>'  - read-only SSH wrapper for AI agents
+set -euo pipefail
+CONF="$HOME/.ssh/ai_config"
+die() { echo "aissh: $*" >&2; exit 3; }
+
+[[ $# -ge 2 ]] || { echo "usage: aissh <host> '<command>'" >&2; exit 2; }
+host=$1; shift
+cmd="$*"
+
+# Host sanity (blocks option injection like -oProxyCommand=...)
+[[ "$host" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "invalid host name"
+# Optional host allowlist, one alias per line
+if [[ -f "$HOME/.ssh/ai_hosts" ]]; then
+  grep -qxF -- "$host" "$HOME/.ssh/ai_hosts" || die "host not in ~/.ssh/ai_hosts"
+fi
+
+# No shell metacharacters: filter/pipe output locally instead
+case "$cmd" in
+  *[';&|<>`$(){}\\']*|*$'\n'*) die "shell metacharacters not allowed" ;;
+esac
+# No obviously sensitive paths
+case "$cmd" in
+  *shadow*|*.ssh*|*id_rsa*|*id_ed25519*|*.pem*|*.key*|*.env*|*secret*) die "sensitive path blocked" ;;
+esac
+
+# Read-only command allowlist
+read -r first rest <<<"$cmd" || true
+rest="${rest:-}"
+ok=0
+case "$first" in
+  uptime|df|free|uname|hostname|getenforce|lsblk|lscpu|vmstat|date|id|whoami|ps|ss|ls|stat|wc|grep|cat|head)
+    ok=1 ;;
+  tail)
+    [[ "$rest" =~ (^|[[:space:]])(-f|-F|--follow)([[:space:]]|$) ]] || ok=1 ;;
+  systemctl)
+    [[ "$rest" =~ ^(--?[A-Za-z-]+[[:space:]]+)*(status|is-active|is-enabled|is-failed|list-units|list-unit-files|list-timers|show|cat)([[:space:]]|$) ]] && ok=1 ;;
+  journalctl)
+    [[ "$rest" =~ (--vacuum|--rotate|--flush|--sync|--setup-keys) ]] || ok=1 ;;
+  dnf)
+    [[ "$rest" =~ ^(check-update|history|list|info|repoquery|repolist|updateinfo)([[:space:]]|$) ]] && ok=1 ;;
+  rpm)
+    [[ "$rest" =~ ^-(q|V)[A-Za-z]*([[:space:]]|$) ]] && ok=1 ;;
+  ip)
+    [[ "$rest" =~ ^(-[A-Za-z]+[[:space:]]+)*(addr|address|route|link|neigh)([[:space:]]+(show|list)([[:space:]].*)?)?$ ]] && ok=1 ;;
+esac
+(( ok )) || die "'$first ...' is not on the read-only allowlist. Ask the human to run it."
+
+# 60s hard timeout (perl is on macOS by default; alarm survives exec)
+exec perl -e 'alarm 60; exec @ARGV' -- \
+  ssh -F "$CONF" -o BatchMode=yes -o ConnectTimeout=10 "$host" -- "$cmd"

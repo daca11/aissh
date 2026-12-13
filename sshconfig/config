@@ -1,0 +1,11 @@
+Host your-server-alias
+	HostName your-server-ip-or-dns-name
+	User your-user-in-server
+	IdentityFile your/ssh/keypair/path # eg: ~/.ssh/id_rsa
+
+#################################################
+#  Optional: Disable strict host key checking
+#################################################
+Host *
+	StrictHostKeyChecking no
+	UserKnownHostsFile=/dev/null

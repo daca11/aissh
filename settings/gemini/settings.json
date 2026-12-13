@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "command(aissh)",
+      "read_file(~/.ssh/config)"
+    ],
+    "ask": [
+      "command(aissh-rw)",
+      "command(regex:.*aissh-rw.*)"
+    ],
+    "deny": [
+      "command(ssh)",
+      "command(scp)",
+      "command(sftp)",
+      "command(rsync)",
+      "command(sudo)",
+      "read_file(~/.ssh/id_*)",
+      "read_file(~/.ssh/*.pem)",
+      "read_file(~/.ssh/*.key)",
+      "read_file(~/.ssh/authorized_keys)"
+    ]
+  }
+}

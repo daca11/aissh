@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# aissh-rw <host> '<remote command>'  - unrestricted SSH wrapper for AI agents
+set -euo pipefail
+CONF="$HOME/.ssh/ai_config"
+die() { echo "aissh-rw: $*" >&2; exit 3; }
+
+[[ $# -ge 2 ]] || { echo "usage: aissh-rw <host> '<command>'" >&2; exit 2; }
+host=$1; shift
+cmd="$*"
+
+# Host sanity (blocks option injection like -oProxyCommand=...)
+[[ "$host" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "invalid host name"
+# Optional host allowlist, one alias per line
+if [[ -f "$HOME/.ssh/ai_hosts" ]]; then
+  grep -qxF -- "$host" "$HOME/.ssh/ai_hosts" || die "host not in ~/.ssh/ai_hosts"
+fi
+
+
+# 60s hard timeout (perl is on macOS by default; alarm survives exec)
+exec perl -e 'alarm 60; exec @ARGV' -- \
+  ssh -F "$CONF" -o BatchMode=yes -o ConnectTimeout=10 "$host" -- "$cmd"

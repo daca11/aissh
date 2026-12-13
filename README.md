@@ -2,6 +2,11 @@
 
 A framework for AI agents to work on remote servers via SSH
 
+## How does it work?
+
+`aissh` is used for read-only ssh commands and for investigation. AI should not ask for execution in auto mode.
+`aissh-rw` is used for write operations and modifications. AI should always ask for human approval before using this command.
+
 ## Quickstart
 
 Prerequisites:

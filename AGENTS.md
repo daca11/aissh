@@ -14,6 +14,9 @@
   aliases). The remote command goes through the remote shell, so pipes,
   redirects and quoting are interpreted there. Calls are killed after 60
   seconds, so don't run long tasks (updates, big restores); tell me instead.
+  When calling `aissh-rw` don't chain it with `aissh` so I can read easily each
+  command in the permission prompt and separate auto-approved read-only commands
+  from commands that make changes or need root.
 - Neither tool has a TTY or can answer a password prompt.
 
 ## Sudo on the servers
